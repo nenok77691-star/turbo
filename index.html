@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>بازی آنلاین جایزه</title>
+  <style>
+    body { font-family: "Vazir", sans-serif; display: flex; flex-direction: column; align-items: center; padding: 10px; background: linear-gradient(135deg, #ff9a9e, #fad0c4); }
+    h1 { color: #fff; text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.4); font-size: clamp(24px, 6vw, 36px); margin-bottom: 8px; }
+    #board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 95vw; max-width: 720px; height: calc(100vh - 160px); gap: 6px; margin-bottom: 10px; }
+    .cell { display: flex; justify-content: center; align-items: center; font-size: clamp(24px, 6vw, 36px); font-weight: bold; background: #fff; border-radius: 12px; border: 1px solid #ccc; cursor: pointer; transition: transform 0.2s; }
+    .cell:hover { transform: scale(1.05); }
+    .revealed { cursor: default; background: #fafafa; }
+    #message { font-size: clamp(20px, 5vw, 26px); font-weight: bold; color: #fff; text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.5); margin-bottom: 10px; min-height: 1.5em; text-align: center; }
+    #restart { padding: 14px 30px; font-size: clamp(18px, 5vw, 24px); border: none; border-radius: 14px; background: linear-gradient(145deg, #4caf50, #45a049); color: #fff; cursor: pointer; display: none; }
+    #restart:hover { background: linear-gradient(145deg, #5ec25f, #4caf50); transform: translateY(-2px); }
+  </style>
+</head>
+<body>
+  <h1>🎁 بازی آنلاین جایزه</h1>
+  <div id="board"></div>
+  <div id="message"></div>
+  <button id="restart">🔄 شروع دوباره</button>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script>
+    const socket = io();
+    const board = document.getElementById("board");
+    const message = document.getElementById("message");
+    const restartBtn = document.getElementById("restart");
+    let cells = [];
+
+    function createBoard(data) {
+      board.innerHTML = "";
+      cells = [];
+      data.cells.forEach((value, i) => {
+        const cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.textContent = value;
+        cell.onclick = () => socket.emit("selectCell", i);
+        board.appendChild(cell);
+        cells.push(cell);
+      });
+    }
+
+    socket.on("init", data => createBoard(data));
+    socket.on("update", data => {
+      const cell = cells[data.index];
+      cell.textContent = data.value;
+      cell.classList.add("revealed");
+    });
+    socket.on("turn", turn => message.textContent = `نوبت بازیکن ${turn + 1}`);
+    socket.on("message", msg => {
+      message.textContent = msg;
+      restartBtn.style.display = "inline-block";
+    });
+
+    restartBtn.onclick = () => location.reload();
+  </script>
+</body>
+</html>
